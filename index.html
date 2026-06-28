@@ -32,7 +32,7 @@
         .app-container {
             position: relative; width: 100%; height: 100%;
         }
-
+        
         .screen {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
             background: var(--bg-color);
@@ -225,11 +225,10 @@
 
             <button id="install-btn" class="install-btn-large" onclick="simulateInstall()">YÜKLE</button>
 
-            <div class="section-title" style="padding-left:20px;">Önizleme</div>
-            <div class="screenshots">
-                <div class="screenshot-item">Ekran Görüntüsü 1</div>
-                <div class="screenshot-item">Ekran Görüntüsü 2</div>
-            </div>
+<div class="section-title" style="padding-left:20px;">Önizleme</div>
+<div class="screenshots" id="det-screenshots">
+    </div>
+
 
             <div class="description-box">
                 <h3 style="margin-bottom: 10px; font-size:16px;">Bu Uygulama Hakkında</h3>
@@ -266,12 +265,136 @@
                 <div class="file-upload-wrapper">
                     <input type="file" id="addApkFile" accept=".apk" onchange="updateFileName(this, 'apkBtnText')">
                     <div class="file-upload-btn" id="apkBtnText">📦 APK Dosyası Seç</div>
+                    <label style="display:block; font-size:13px; color:var(--text-muted); margin-bottom:8px; margin-left:5px;">
+Önizleme Görselleri (En fazla 3)
+</label>
+
+<div class="file-upload-wrapper">
+    <input type="file" id="previewImages" accept="image/*" multiple onchange="previewSelectedImages()">
+    <div class="file-upload-btn" id="previewBtnText">
+        🖼️ 3 Önizleme Görseli Seç
+    </div>
+</div>
+
+<div id="previewThumbs" style="
+display:flex;
+gap:10px;
+margin-top:15px;
+overflow-x:auto;">
+</div>
                 </div>
 
                 <button class="install-btn-large" style="margin: 20px 0 0 0; width:100%;" onclick="publishApp()">Mağazaya Yükle</button>
             </div>
         </div>
+<div id="screen-login" class="screen">
 
+<div style="
+height:100%;
+display:flex;
+justify-content:center;
+align-items:center;
+padding:25px;
+">
+
+<div style="
+width:100%;
+max-width:380px;
+background:#1a1a24;
+border-radius:28px;
+padding:28px;
+box-shadow:0 15px 40px rgba(0,0,0,.45);
+">
+
+<div style="text-align:center;margin-bottom:28px;">
+
+<div style="
+width:80px;
+height:80px;
+margin:auto;
+border-radius:22px;
+background:linear-gradient(135deg,#007aff,#4da3ff);
+display:flex;
+justify-content:center;
+align-items:center;
+font-size:36px;
+margin-bottom:18px;
+">
+🛍️
+</div>
+
+<h2 style="margin:0;">OmniStore</h2>
+
+<p style="color:#8e8e93;margin-top:8px;">
+Hesabına giriş yap
+</p>
+
+</div>
+
+<input id="username"
+placeholder="Kullanıcı Adı"
+style="
+width:100%;
+height:52px;
+margin-bottom:14px;
+padding:0 16px;
+border:none;
+border-radius:14px;
+background:#2b2b36;
+color:white;
+font-size:15px;
+outline:none;
+">
+
+<input id="password"
+type="password"
+placeholder="Şifre"
+style="
+width:100%;
+height:52px;
+margin-bottom:22px;
+padding:0 16px;
+border:none;
+border-radius:14px;
+background:#2b2b36;
+color:white;
+font-size:15px;
+outline:none;
+">
+
+<button onclick="login()"
+style="
+width:100%;
+height:52px;
+border:none;
+border-radius:14px;
+background:#007aff;
+color:white;
+font-size:16px;
+font-weight:700;
+cursor:pointer;
+">
+Giriş Yap
+</button>
+
+<div style="
+margin-top:18px;
+text-align:center;
+color:#8e8e93;
+font-size:14px;
+">
+Hesabın yok mu?
+<span style="color:#007aff;cursor:pointer;" onclick="showRegister()">
+Kayıt Ol
+</span>
+</div>
+
+</div>
+
+</div>
+
+</div>
+</div>
     </div>
 
     <div class="bottom-nav">
@@ -279,10 +402,17 @@
             <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Mağaza
         </div>
-        <div class="nav-item" onclick="switchTab('screen-admin', this)">
+        <div id="adminNav" class="nav-item" style="display:none;" onclick="switchTab('screen-admin', this)">
             <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Ekle
         </div>
+        <div class="nav-item" onclick="switchTab('screen-login', this)">
+    <svg viewBox="0 0 24 24">
+        <path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-4.4 0-8 2-8 4v2h16v-2c0-2-3.6-4-8-4z"
+        fill="currentColor"/>
+    </svg>
+    Giriş
+</div>
     </div>
 
     <script>
@@ -316,6 +446,9 @@
             const savedData = localStorage.getItem('omniStoreProData');
             storeApps = savedData ? JSON.parse(savedData) : defaultApps;
             renderApps(storeApps);
+            if(localStorage.getItem("adminLogin")==="true"){
+    document.getElementById("adminNav").style.display="flex";
+}
         }
 
         // Listeyi Ekrana Çiz
@@ -367,40 +500,103 @@
             document.getElementById('det-desc').innerText = app.desc;
             document.getElementById('det-apk-name').innerText = app.apkName;
             
-            selectedApkName = app.apkName; // İndirme için hafızada tut
+            // --- ÖNİZLEME GÖRSELLERİNİ EKRANA BAS ---
+            const screenshotsContainer = document.getElementById('det-screenshots');
+            screenshotsContainer.innerHTML = ""; // Önceki uygulamanın görsellerini temizle
+            
+            // Eğer uygulamaya ait önizleme görselleri varsa onları çiz
+            if(app.previews && app.previews.length > 0) {
+                app.previews.forEach(imgBase64 => {
+                    screenshotsContainer.innerHTML += `
+                        <div class="screenshot-item" style="padding:0; background:transparent; border:none;">
+                            <img src="${imgBase64}" style="width:100%; height:100%; object-fit:cover; border-radius:12px; border: 1px solid var(--surface-light);">
+                        </div>
+                    `;
+                });
+            } else {
+                // Görsel eklenmemişse boş olduğunu belirt
+                screenshotsContainer.innerHTML = `
+                    <div class="screenshot-item">Görsel Yok</div>
+                `;
+            }
+
+            selectedApkName = app.apkName; 
 
             // Butonu sıfırla
             const btn = document.getElementById('install-btn');
             btn.innerHTML = "YÜKLE";
             btn.style.background = "var(--accent-color)";
+            btn.disabled = false;
+            btn.dataset.done = "0"; // İndirme tamamlandı simülasyonunu sıfırla
 
             // Animasyonlu geçiş
             document.getElementById('screen-store').classList.add('background');
             document.getElementById('screen-detail').classList.add('active');
         }
 
+
         function closeDetail() {
             document.getElementById('screen-detail').classList.remove('active');
             document.getElementById('screen-store').classList.remove('background');
         }
 
-        // İndirme Animasyonu
-        function simulateInstall() {
-            const btn = document.getElementById('install-btn');
-            if(btn.innerHTML === "AÇ") return; // Zaten yüklüyse
-            
-            btn.innerHTML = `<span style="display:inline-block; animation: spin 1s linear infinite;">↻</span> İndiriliyor...`;
-            
-            setTimeout(() => {
-                btn.innerHTML = "Yükleniyor...";
-                setTimeout(() => {
-                    btn.innerHTML = "AÇ";
-                    btn.style.background = "var(--surface-light)";
-                    // Telefona dosya indirme tetikleyicisi (Gerçek Apk indirme simülasyonu)
-                    alert(`📥 İNDİRME TAMAMLANDI!\nDosya: ${selectedApkName}\nCihazınızın indirilenler klasörüne kaydedildi.`);
-                }, 1500);
-            }, 2000);
+// 1. Yardımcı İndirme Fonksiyonu (Bunu ekle)
+function triggerApkDownload(fileName) {
+    const dummyContent = "Bu dosya OmniStore prototipi tarafından oluşturulmuştur.";
+    const blob = new Blob([dummyContent], { type: "application/vnd.android.package-archive" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName || "uygulama.apk";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+
+// 2. Yeni simulateInstall Fonksiyonu (Bunu da ekle)
+function simulateInstall() {
+    const btn = document.getElementById("install-btn");
+
+    if(btn.dataset.done==="1") {
+        alert("Uygulama zaten cihazınızda yüklü.");
+        return;
+    }
+
+    btn.disabled = true;
+    let progress = 0;
+
+    btn.innerHTML = `
+        <div style="width:100%;height:6px;background:rgba(255,255,255,.2);border-radius:20px;overflow:hidden;margin-bottom:8px;">
+            <div id="downloadBar" style="height:100%;width:0%;background:white;border-radius:20px;transition:width .2s;"></div>
+        </div>
+        <span id="downloadText">İndiriliyor %0</span>
+    `;
+
+    const interval = setInterval(()=>{
+        progress += Math.floor(Math.random()*8)+2;
+        if(progress>100) progress=100;
+
+        document.getElementById("downloadBar").style.width=progress+"%";
+        document.getElementById("downloadText").innerHTML="İndiriliyor %"+progress;
+
+        if(progress>=100){
+            clearInterval(interval);
+            btn.innerHTML="Kuruluyor...";
+
+            // İndirmeyi burada tetikledik
+            triggerApkDownload(selectedApkName);
+
+            setTimeout(()=>{
+                btn.dataset.done="1";
+                btn.disabled=false;
+                btn.style.background="#34c759";
+                btn.innerHTML="✓ Aç";
+            },1800);
         }
+    },180);
+}
+
 
         // Arama Sistemi
         function searchApps() {
@@ -419,32 +615,76 @@
             }
         }
 
-        // --- ADMİN: UYGULAMAYI YAYINLA (GERÇEK DOSYA OKUMA İLE) ---
-        function publishApp() {
+        // --- ADMİN: UYGULAMAYI YAYINLA (GELİŞMİŞ SIKIŞTIRMA VE ÇOKLU RESİM KAYDI) ---
+        async function publishApp() {
             const name = document.getElementById('addName').value;
             const dev = document.getElementById('addDev').value || "Bilinmeyen Geliştirici";
             const desc = document.getElementById('addDesc').value || "Açıklama belirtilmedi.";
             const iconInput = document.getElementById('addIconFile');
             const apkInput = document.getElementById('addApkFile');
+            const previewInput = document.getElementById('previewImages');
 
             if(!name || iconInput.files.length === 0) {
-                alert("Lütfen uygulamanın adını girin ve galeriden bir resim seçin!");
+                alert("Lütfen uygulamanın adını girin ve galeriden bir ana resim seçin!");
                 return;
             }
 
-            const iconFile = iconInput.files[0];
             const apkFile = apkInput.files.length > 0 ? apkInput.files[0].name : "uygulama.apk";
             
-            // Dosya boyutu bulma (Sanal GB/MB çevirisi)
             let fileSizeStr = "Bilinmiyor";
             if(apkInput.files.length > 0) {
                 let bytes = apkInput.files[0].size;
                 fileSizeStr = (bytes / (1024 * 1024)).toFixed(1) + " MB";
             }
 
-            // Resmi Tarayıcıda Göstermek İçin Okuma İşlemi (Çökmeyi Önleyen Local URL Sistemi)
-            const reader = new FileReader();
-            reader.onload = function(e) {
+            // Resim Sıkıştırma Motoru (Hem ikon hem önizlemeler için ortak kullanacağız)
+            const compressImage = (file, isIcon) => {
+                return new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            const canvas = document.createElement('canvas');
+                            let width = img.width;
+                            let height = img.height;
+                            
+                            if (isIcon) {
+                                // İkon ise tam kare yap
+                                canvas.width = 256; canvas.height = 256;
+                                canvas.getContext('2d').drawImage(img, 0, 0, 256, 256);
+                            } else {
+                                // Önizleme ise boyutu koru ama yüksekliği 600px ile sınırla
+                                const MAX_H = 600;
+                                if (height > MAX_H) {
+                                    width = Math.floor(width * (MAX_H / height));
+                                    height = MAX_H;
+                                }
+                                canvas.width = width; canvas.height = height;
+                                canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+                            }
+                            // Görüntüyü hafifletip geri döndür
+                            resolve(canvas.toDataURL('image/jpeg', 0.7));
+                        };
+                        img.src = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                });
+            };
+
+            try {
+                // 1. Ana İkonu Sıkıştır
+                const iconBase64 = await compressImage(iconInput.files[0], true);
+                
+                // 2. Eğer Seçildiyse Önizleme Görsellerini Tek Tek Sıkıştır
+                const previewsArray = [];
+                if(previewInput && previewInput.files.length > 0) {
+                    for(let i = 0; i < previewInput.files.length; i++) {
+                        const compImg = await compressImage(previewInput.files[i], false);
+                        previewsArray.push(compImg);
+                    }
+                }
+
+                // 3. Veriyi Oluştur
                 const newApp = {
                     id: Date.now(),
                     name: name,
@@ -453,38 +693,41 @@
                     size: fileSizeStr,
                     rating: "0.0",
                     apkName: apkFile,
-                    icon: e.target.result // Resmi Base64 veri olarak kaydeder
+                    icon: iconBase64,
+                    previews: previewsArray // <-- YENİ EKLENEN KISIM
                 };
 
-                storeApps.unshift(newApp); // En başa ekle
+                storeApps.unshift(newApp);
+                localStorage.setItem('omniStoreProData', JSON.stringify(storeApps));
                 
-                try {
-                    localStorage.setItem('omniStoreProData', JSON.stringify(storeApps));
-                    alert("🚀 Muhteşem! Uygulaman OmniStore'da yayınlandı.");
-                    
-                    // Formu Temizle
-                    document.getElementById('addName').value = '';
-                    document.getElementById('addDev').value = '';
-                    document.getElementById('addDesc').value = '';
-                    document.getElementById('addIconFile').value = '';
-                    document.getElementById('addApkFile').value = '';
-                    document.getElementById('iconBtnText').innerText = "🖼️ Galeriden Resim Seç";
-                    document.getElementById('iconBtnText').style.color = "var(--accent-color)";
-                    document.getElementById('apkBtnText').innerText = "📦 APK Dosyası Seç";
-                    document.getElementById('apkBtnText').style.color = "var(--accent-color)";
+                alert("🚀 Muhteşem! Uygulaman OmniStore'da yayınlandı.");
+                
+                // Formu tamamen temizle (Önizleme seçimlerini de temizliyoruz)
+                document.getElementById('addName').value = '';
+                document.getElementById('addDev').value = '';
+                document.getElementById('addDesc').value = '';
+                document.getElementById('addIconFile').value = '';
+                document.getElementById('addApkFile').value = '';
+                document.getElementById('previewImages').value = '';
+                document.getElementById('previewThumbs').innerHTML = '';
+                
+                document.getElementById('iconBtnText').innerText = "🖼️ Galeriden Resim Seç";
+                document.getElementById('iconBtnText').style.color = "var(--accent-color)";
+                document.getElementById('apkBtnText').innerText = "📦 APK Dosyası Seç";
+                document.getElementById('apkBtnText').style.color = "var(--accent-color)";
+                document.getElementById('previewBtnText').innerText = "🖼️ 3 Önizleme Görseli Seç";
+                document.getElementById('previewBtnText').style.color = "var(--accent-color)";
 
-                    // Mağazaya dön
-                    renderApps(storeApps);
-                    switchTab('screen-store', document.querySelectorAll('.nav-item')[0]);
+                // Mağazaya dön
+                renderApps(storeApps);
+                switchTab('screen-store', document.querySelectorAll('.nav-item')[0]);
 
-                } catch (error) {
-                    alert("HATA: Seçtiğin resmin boyutu çok büyük olduğu için cihaz hafızasına kaydedilemedi. Lütfen daha düşük boyutlu (MB) bir kare resim seç.");
-                    storeApps.shift(); // Hatali eklemeyi sil
-                }
-            };
-            
-            reader.readAsDataURL(iconFile); // Galeriden seçilen dosyayı oku
+            } catch (error) {
+                alert("HATA: Kayıt işlemi sırasında bir sorun oluştu.");
+                storeApps.shift(); 
+            }
         }
+
 
         // Animasyon için ekstra CSS
         const style = document.createElement('style');
@@ -493,6 +736,94 @@
 
         // Başlat
         initStore();
+        
+        function showRegister() {
+    document.getElementById("registerForm").style.display = "block";
+}
+
+function register() {
+
+    const user = document.getElementById("regUser").value;
+    const pass = document.getElementById("regPass").value;
+
+    if(user==="" || pass===""){
+        alert("Lütfen tüm alanları doldurun.");
+        return;
+    }
+
+    localStorage.setItem("omniUser", user);
+    localStorage.setItem("omniPass", pass);
+
+    alert("Kayıt başarılı! Şimdi giriş yapabilirsiniz.");
+
+    document.getElementById("registerForm").style.display="none";
+}
+
+function login(){
+
+    const user = document.getElementById("username").value.trim();
+    const pass = document.getElementById("password").value.trim();
+
+    if(user==="OmniStore13495" && pass==="OmniMusT13495"){
+
+        localStorage.setItem("adminLogin","true");
+
+        alert("Admin girişi başarılı.");
+
+        document.getElementById("adminNav").style.display="flex";
+
+        switchTab("screen-admin", document.getElementById("adminNav"));
+
+    }else{
+
+        alert("Kullanıcı adı veya şifre yanlış.");
+
+    }
+
+}
+function previewSelectedImages(){
+    const input = document.getElementById("previewImages");
+    const thumbs = document.getElementById("previewThumbs");
+    const btnText = document.getElementById("previewBtnText"); // Buton metnine müdahale etmek için eklendi
+
+    thumbs.innerHTML = "";
+
+    // 3'ten fazla dosya seçildiyse sıfırla
+    if(input.files.length > 3){
+        alert("En fazla 3 görsel seçebilirsin.");
+        input.value = "";
+        btnText.innerText = "🖼️ 3 Önizleme Görseli Seç"; // Hata sonrası metni eski haline getir
+        btnText.style.color = "var(--accent-color)"; // Rengi sıfırla
+        return;
+    }
+
+    // Dosya seçildiyse (1, 2 veya 3 adet)
+    if(input.files.length > 0) {
+        btnText.innerText = "✅ " + input.files.length + " görsel seçildi";
+        btnText.style.color = "#34c759"; // Başarılı seçimde yazıyı yeşil yap
+        
+        Array.from(input.files).forEach(file => {
+            const reader = new FileReader();
+            reader.onload = function(e){
+                thumbs.innerHTML += `
+                <img src="${e.target.result}"
+                style="
+                width:90px;
+                height:160px;
+                object-fit:cover;
+                border-radius:12px;
+                border:2px solid #2a2a35;">
+                `;
+            }
+            reader.readAsDataURL(file);
+        });
+    } else {
+        // Kullanıcı pencereyi açıp görsel seçmeden iptal ederse
+        btnText.innerText = "🖼️ 3 Önizleme Görseli Seç";
+        btnText.style.color = "var(--accent-color)";
+    }
+}
+
     </script>
 </body>
 </html>
