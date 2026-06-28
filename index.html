@@ -276,12 +276,8 @@
     </div>
 </div>
 
-<div id="previewThumbs" style="
-display:flex;
-gap:10px;
-margin-top:15px;
-overflow-x:auto;">
-</div>
+<div id="previewThumbs" style="display:flex; gap:10px; overflow-x:auto; padding:10px; background:rgba(255,255,255,0.05); border-radius:12px; margin-top:10px; max-height:120px;">
+    </div>
                 </div>
 
                 <button class="install-btn-large" style="margin: 20px 0 0 0; width:100%;" onclick="publishApp()">Mağazaya Yükle</button>
@@ -616,26 +612,77 @@ function simulateInstall() {
         }
 
         // --- ADMİN: UYGULAMAYI YAYINLA (GELİŞMİŞ SIKIŞTIRMA VE ÇOKLU RESİM KAYDI) ---
-        async function publishApp() {
-            const name = document.getElementById('addName').value;
-            const dev = document.getElementById('addDev').value || "Bilinmeyen Geliştirici";
-            const desc = document.getElementById('addDesc').value || "Açıklama belirtilmedi.";
-            const iconInput = document.getElementById('addIconFile');
-            const apkInput = document.getElementById('addApkFile');
-            const previewInput = document.getElementById('previewImages');
+async function publishApp() {
+    const name = document.getElementById('addName').value;
+    const iconInput = document.getElementById('addIconFile');
+    const apkInput = document.getElementById('addApkFile');
+    const previewInput = document.getElementById('previewImages');
 
-            if(!name || iconInput.files.length === 0) {
-                alert("Lütfen uygulamanın adını girin ve galeriden bir ana resim seçin!");
-                return;
+    if (!name || iconInput.files.length === 0) {
+        alert("Lütfen isim ve ikon seçin!");
+        return;
+    }
+
+    const toBase64 = (file) => new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => resolve(e.target.result);
+        reader.readAsDataURL(file);
+    });
+
+    try {
+        const iconBase64 = await toBase64(iconInput.files[0]);
+        const previews = [];
+        
+        // Burası görsel seçilmezse hata vermez, boş geçer
+        if (previewInput.files && previewInput.files.length > 0) {
+            for (let i = 0; i < previewInput.files.length; i++) {
+                previews.push(await toBase64(previewInput.files[i]));
             }
+        }
 
-            const apkFile = apkInput.files.length > 0 ? apkInput.files[0].name : "uygulama.apk";
+        storeApps.unshift({
+            id: Date.now(),
+            name: name,
+            dev: document.getElementById('addDev').value || "Bilinmeyen",
+            desc: document.getElementById('addDesc').value || "Açıklama yok.",
+            size: apkInput.files.length > 0 ? (apkInput.files[0].size / (1024 * 1024)).toFixed(1) + " MB" : "5 MB",
+            apkName: apkInput.files.length > 0 ? apkInput.files[0].name : "uygulama.apk",
+            icon: iconBase64,
+            previews: previews
+        });
+
+        localStorage.setItem('omniStoreProData', JSON.stringify(storeApps));
+        alert("Uygulama eklendi!");
+        location.reload();
+
+    } catch (e) {
+        alert("Hata: " + e.message);
+    }
+
             
-            let fileSizeStr = "Bilinmiyor";
-            if(apkInput.files.length > 0) {
-                let bytes = apkInput.files[0].size;
-                fileSizeStr = (bytes / (1024 * 1024)).toFixed(1) + " MB";
+            // Bu fonksiyonu script etiketlerinin içine, herhangi bir fonksiyonun bittiği yere yapıştır.
+function updatePreviewThumbs(input) {
+    const container = document.getElementById('previewThumbs');
+    container.innerHTML = ""; // Önceki seçimleri temizle
+
+    if (input.files) {
+        Array.from(input.files).forEach(file => {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = document.createElement('img');
+                img.src = e.target.result;
+                img.style.width = "100px";
+                img.style.height = "100px";
+                img.style.objectFit = "cover";
+                img.style.borderRadius = "8px";
+                img.style.flexShrink = "0"; 
+                container.appendChild(img);
             }
+            reader.readAsDataURL(file);
+        });
+    }
+}
+
 
             // Resim Sıkıştırma Motoru (Hem ikon hem önizlemeler için ortak kullanacağız)
             const compressImage = (file, isIcon) => {
@@ -823,7 +870,40 @@ function previewSelectedImages(){
         btnText.style.color = "var(--accent-color)";
     }
 }
-
     </script>
+    <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+  import { getFirestore, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBNmKz06xN1iyfttPLcxFwyNL4tQP-Niok",
+    authDomain: "omnistore-45759.firebaseapp.com",
+    projectId: "omnistore-45759",
+    storageBucket: "omnistore-45759.firebasestorage.app",
+    messagingSenderId: "150699361973",
+    appId: "1:150699361973:web:111e9b0edab9bd439f60fc",
+    measurementId: "G-KMC2E9RDR7"
+  };
+
+  const db = getFirestore(initializeApp(firebaseConfig));
+
+  // --- EKLEMEK İÇİN BU ---
+  window.saveApp = async (data) => {
+    try {
+      await addDoc(collection(db, "apps"), data);
+      alert("Başarıyla yüklendi!");
+    } catch(e) { alert("Hata: " + e.message); }
+  };
+
+  // --- ÇEKMEK İÇİN BU ---
+  window.loadApps = async () => {
+    try {
+      const querySnapshot = await getDocs(collection(db, "apps"));
+      const list = [];
+      querySnapshot.forEach((doc) => { list.push(doc.data()); });
+      return list;
+    } catch(e) { console.error(e); return []; }
+  };
+</script>
 </body>
 </html>
